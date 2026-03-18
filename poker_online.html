@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>德州扑克多人在线 - Texas Hold'em</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --felt-green: #1a472a;
+            --felt-light: #2d5a3d;
+            --gold: #d4af37;
+            --gold-light: #f4d03f;
+            --red: #c0392b;
+            --black: #1a1a1a;
+            --white: #f5f5f5;
+            --card-width: 60px;
+            --card-height: 85px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: radial-gradient(ellipse at center, #0d2818 0%, #0a1f12 100%);
+            min-height: 100vh;
+            color: var(--white);
+            overflow-x: hidden;
+        }
+
+        /* Login Screen */
+        #loginScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0d2818 0%, #0a1f12 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 20px;
+        }
+
+        #loginScreen h1 {
+            font-size: 2.5rem;
+            color: var(--gold);
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #loginScreen .subtitle {
+            color: var(--gold-light);
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        .login-box {
+            background: rgba(0,0,0,0.6);
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid var(--gold);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            font-size: 1rem;
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            text-align: center;
+        }
+
+        .login-box .btn {
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-primary { background: linear-gradient(135deg, var(--gold), #b8860b); color: var(--black); }
+        .btn-secondary { background: #3498db; color: white; }
+        .btn-primary:hover { transform: translateY(-2px); }
+
+        .divider {
+            margin: 20px 0;
+            border-top: 1px solid #444;
+            position: relative;
+        }
+
+        .divider span {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a1a;
+            padding: 0 10px;
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        .room-info {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            text-align: left;
+        }
+
+        .room-info .room-code {
+            font-size: 1.5rem;
+            color: var(--gold-light);
+            font-family: 'Roboto Mono', monospace;
+            text-align: center;
+            letter-spacing: 3px;
+        }
+
+        /* Game Header */
+        header {
+            width: 100%;
+            padding: 10px 20px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, transparent 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 { color: var(--gold); font-size: 1.5rem; }
+
+        .game-info {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+        }
+
+        /* Game Table */
+        .poker-table {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .table {
+            position: relative;
+            width: 95%;
+            max-width: 900px;
+            aspect-ratio: 1.8 / 1;
+            background: radial-gradient(ellipse at center, var(--felt-light) 0%, var(--felt-green) 70%, #0f2d18 100%);
+            border-radius: 50%;
+            border: 12px solid #3d2314;
+            box-shadow: 0 0 0 5px #5d3a1a, 0 0 0 10px #2a1a0a, inset 0 0 100px rgba(0,0,0,0.3);
+        }
+
+        .dealer-chip {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd, #999);
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            font-weight: bold;
+            color: #333;
+            z-index: 10;
+            transform: translate(-50%, -50%);
+        }
+
+        .community-cards {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 5;
+        }
+
+        .pot-area {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 6;
+        }
+
+        .pot {
+            background: rgba(0,0,0,0.6);
+            padding: 5px 20px;
+            border-radius: 20px;
+            color: var(--gold-light);
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1.1rem;
+            border: 2px solid var(--gold);
+        }
+
+        .phase-indicator {
+            position: absolute;
+            top: 22%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            color: var(--gold-light);
+        }
+
+        /* Player */
+        .player {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transform: translate(-50%, -50%);
+            z-index: 8;
+        }
+
+        .player-cards {
+            display: flex;
+            gap: 4px;
+        }
+
+        .player-info {
+            background: rgba(0,0,0,0.75);
+            padding: 6px 12px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 70px;
+        }
+
+        .player-name {
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .player-chips {
+            color: var(--gold-light);
+            font-size: 0.75rem;
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        .player-bet {
+            position: absolute;
+            top: -20px;
+            background: var(--red);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        .player.active::after {
+            content: '▶';
+            position: absolute;
+            top: -35px;
+            color: var(--gold-light);
+            font-size: 1rem;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .player.is-me .player-info {
+            border: 2px solid var(--gold);
+        }
+
+        .player.is-host .player-name::after {
+            content: ' 👑';
+            font-size: 0.7rem;
+        }
+
+        /* Card */
+        .card {
+            width: var(--card-width);
+            height: var(--card-height);
+            background: linear-gradient(135deg, #fff 0%, #e8e8e8 100%);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .card.red { color: var(--red); }
+        .card.black { color: var(--black); }
+
+        .card-rank { font-size: 1.2rem; line-height: 1; }
+        .card-suit { font-size: 1.5rem; line-height: 1; }
+
+        .card-corner {
+            position: absolute;
+            font-size: 0.6rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+        }
+        .card-corner.top-left { top: 3px; left: 3px; }
+        .card-corner.bottom-right { bottom: 3px; right: 3px; transform: rotate(180deg); }
+
+        .card.back {
+            background: linear-gradient(135deg, #1a472a 0%, #0d2818 100%);
+            border: 2px solid var(--gold);
+        }
+        .card.back::before {
+            content: '♠';
+            font-size: 1.5rem;
+            color: var(--gold);
+            opacity: 0.5;
+        }
+
+        .card.hidden { visibility: hidden; }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 25px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); }
+
+        .btn-fold { background: var(--red); color: white; }
+        .btn-check { background: #3498db; color: white; }
+        .btn-call { background: #27ae60; color: white; }
+        .btn-raise { background: var(--gold); color: var(--black); }
+        .btn-allin { background: #8e44ad; color: white; }
+
+        .game-message {
+            background: rgba(0,0,0,0.8);
+            color: var(--gold-light);
+            padding: 10px 25px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-size: 1rem;
+            text-align: center;
+            border: 1px solid var(--gold);
+        }
+
+        /* Room List */
+        .room-list {
+            margin-top: 20px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .room-item {
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 5px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .room-item .players-count {
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        /* Status */
+        .connection-status {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            z-index: 100;
+        }
+
+        .connected { background: #27ae60; }
+        .disconnected { background: var(--red); }
+
+        /* Waiting Overlay */
+        .waiting-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            z-index: 20;
+        }
+
+        .waiting-overlay h3 {
+            color: var(--gold-light);
+            margin-bottom: 15px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            :root { --card-width: 45px; --card-height: 65px; }
+            .card-rank { font-size: 1rem; }
+            .card-suit { font-size: 1.2rem; }
+            .btn { padding: 8px 15px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen">
+        <h1>♠️ Texas Hold'em ♥️</h1>
+        <p class="subtitle">多人在线德州扑克</p>
+        
+        <div class="login-box">
+            <input type="text" id="playerName" placeholder="输入你的昵称" maxlength="10" value="玩家">
+            <button class="btn btn-primary" onclick="createRoom()">创建房间</button>
+            
+            <div class="divider"><span>或</span></div>
+            
+            <input type="text" id="roomCode" placeholder="输入房间号" maxlength="8" style="text-transform: uppercase;">
+            <input type="text" id="joinName" placeholder="你的昵称" maxlength="10" value="玩家">
+            <button class="btn btn-secondary" onclick="joinRoom()">加入房间</button>
+            
+            <div class="room-list" id="roomList" style="display: none;">
+                <p style="font-size: 0.8rem; color: #888; margin-bottom: 10px;">当前房间:</p>
+                <div id="roomListContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Connection Status -->
+    <div class="connection-status disconnected" id="connectionStatus">未连接</div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" style="display: none;">
+        <header>
+            <h1>♠️ Texas Hold'em</h1>
+            <div class="game-info">
+                <span>房间: <strong id="roomCodeDisplay">-</strong></span>
+                <span>盲注: <span id="smallBlind">10</span>/<span id="bigBlind">20</span></span>
+            </div>
+        </header>
+
+        <div class="poker-table">
+            <div class="table" id="pokerTable">
+                <div class="dealer-chip" id="dealerChip">D</div>
+                <div class="phase-indicator" id="phaseIndicator">等待开始</div>
+                
+                <div class="community-cards" id="communityCards"></div>
+                
+                <div class="pot-area">
+                    <div class="pot">底池: <span id="potAmount">0</span></div>
+                </div>
+
+                <div class="waiting-overlay" id="waitingOverlay">
+                    <h3>等待玩家加入...</h3>
+                    <p id="playerCount">0/9 人</p>
+                    <button class="btn btn-primary" id="startGameBtn" onclick="startGame()" style="margin-top: 15px; display: none;">
+                        开始游戏
+                    </button>
+                </div>
+
+                <div class="player-positions" id="playerPositions"></div>
+            </div>
+
+            <div class="game-message" id="gameMessage">等待游戏开始</div>
+
+            <div class="controls" id="actionControls" style="display: none;">
+                <button class="btn btn-fold" id="btnFold" onclick="doAction('fold')">弃牌</button>
+                <button class="btn btn-check" id="btnCheck" onclick="doAction('check')">过牌</button>
+                <button class="btn btn-call" id="btnCall" onclick="doAction('call')">跟注</button>
+                <button class="btn btn-raise" id="btnRaise" onclick="showRaise()">加注</button>
+                <button class="btn btn-allin" id="btnAllin" onclick="doAction('allin')">全下</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== WebSocket Connection =====
+        let ws = null;
+        let myPlayerId = null;
+        let myRoomId = null;
+        let currentState = null;
+        let mySeat = null;
+
+        // 座位坐标
+        const SEAT_POSITIONS = [
+            {left: '50%', top: '8%'},   // 0
+            {left: '78%', top: '28%'},  // 1
+            {left: '78%', top: '72%'},  // 2
+            {left: '50%', top: '92%'},  // 3
+            {left: '22%', top: '72%'},  // 4
+            {left: '22%', top: '28%'},  // 5
+            {left: '35%', top: '15%'},  // 6
+            {left: '65%', top: '15%'},  // 7
+            {left: '65%', top: '85%'},  // 8
+            {left: '35%', top: '85%'},  // 9
+        ];
+
+        function connect(url) {
+            return new Promise((resolve, reject) => {
+                ws = new WebSocket(url);
+                
+                ws.onopen = () => {
+                    setConnectionStatus(true);
+                    resolve();
+                };
+                
+                ws.onclose = () => {
+                    setConnectionStatus(false);
+                    alert('连接断开，请重新加入');
+                    location.reload();
+                };
+                
+                ws.onerror = (e) => {
+                    console.error('WebSocket error:', e);
+                    reject(e);
+                };
+                
+                ws.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    handleMessage(data);
+                };
+            });
+        }
+
+        function setConnectionStatus(connected) {
+            const el = document.getElementById('connectionStatus');
+            el.textContent = connected ? '🟢 已连接' : '🔴 未连接';
+            el.className = 'connection-status ' + (connected ? 'connected' : 'disconnected');
+        }
+
+        async function handleMessage(data) {
+            console.log('Received:', data.action, data);
+            
+            switch (data.action) {
+                case 'joined':
+                    myPlayerId = data.player_id;
+                    myRoomId = data.room_id;
+                    mySeat = data.seat;
+                    document.getElementById('roomCodeDisplay').textContent = myRoomId;
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('gameScreen').style.display = 'block';
+                    updateGameState(data.state);
+                    break;
+                    
+                case 'state_update':
+                case 'phase_change':
+                case 'current_player':
+                case 'player_acted':
+                case 'new_round':
+                    updateGameState(data.state);
+                    if (data.action === 'phase_change') {
+                        showMessage(`进入${getPhaseName(data.phase)}阶段`);
+                    }
+                    break;
+                    
+                case 'game_started':
+                    updateGameState(data.state);
+                    showMessage('游戏开始！');
+                    break;
+                    
+                case 'showdown_result':
+                    updateGameState(data.state);
+                    showResult(data);
+                    break;
+                    
+                case 'player_joined':
+                case 'player_left':
+                    updateGameState(data.state);
+                    showMessage(data.action === 'player_joined' ? `${data.player.name} 加入了游戏` : `${data.player_id} 离开了游戏`);
+                    break;
+            }
+        }
+
+        function updateGameState(state) {
+            currentState = state;
+            
+            // 更新盲注
+            document.getElementById('smallBlind').textContent = state.small_blind;
+            document.getElementById('bigBlind').textContent = state.big_blind;
+            document.getElementById('potAmount').textContent = state.pot;
+            document.getElementById('phaseIndicator').textContent = getPhaseName(state.phase);
+            
+            // 更新公共牌
+            renderCommunityCards(state.community_cards);
+            
+            // 更新玩家
+            renderPlayers(state.players, state.current_player);
+            
+            // 更新庄家
+            updateDealer(state.dealer_position, state.players);
+            
+            // 更新等待界面
+            updateWaitingOverlay(state);
+            
+            // 更新按钮
+            updateButtons(state);
+        }
+
+        function getPhaseName(phase) {
+            const names = {
+                'waiting': '等待',
+                'preflop': '翻牌前',
+                'flop': '翻牌',
+                'turn': '转牌',
+                'river': '河牌',
+                'showdown': '摊牌'
+            };
+            return names[phase] || phase;
+        }
+
+        function renderCommunityCards(cards) {
+            const container = document.getElementById('communityCards');
+            container.innerHTML = cards.map(c => renderCard(c)).join('');
+        }
+
+        function renderCard(card) {
+            if (!card || card.suit === '?' || card.rank === '?') {
+                return `<div class="card back"></div>`;
+            }
+            const isRed = card.suit === '♥' || card.suit === '♦';
+            return `
+                <div class="card ${isRed ? 'red' : 'black'}">
+                    <div class="card-corner top-left">
+                        <span>${card.rank}</span><span>${card.suit}</span>
+                    </div>
+                    <span class="card-rank">${card.rank}</span>
+                    <span class="card-suit">${card.suit}</span>
+                    <div class="card-corner bottom-right">
+                        <span>${card.rank}</span><span>${card.suit}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPlayers(players, currentPlayerIdx) {
+            const container = document.getElementById('playerPositions');
+            container.innerHTML = '';
+            
+            if (!players) return;
+            
+            players.forEach((player, idx) => {
+                const pos = SEAT_POSITIONS[player.seat] || SEAT_POSITIONS[0];
+                const isMe = player.is_me;
+                const isCurrent = idx === currentPlayerIdx;
+                
+                let cardsHtml = '';
+                if (player.cards && player.cards.length > 0) {
+                    if (isMe || currentState.phase === 'showdown') {
+                        cardsHtml = player.cards.map(c => renderCard(c)).join('');
+                    } else {
+                        // 隐藏其他玩家手牌
+                        cardsHtml = player.cards.map(() => `<div class="card back"></div>`).join('');
+                    }
+                }
+                
+                const div = document.createElement('div');
+                div.className = `player ${isMe ? 'is-me' : ''} ${isCurrent ? 'active' : ''}`;
+                div.style.left = pos.left;
+                div.style.top = pos.top;
+                div.innerHTML = `
+                    <div class="player-cards">${cardsHtml}</div>
+                    <div class="player-info">
+                        <div class="player-name">${player.name}</div>
+                        <div class="player-chips">💰 ${player.chips}</div>
+                    </div>
+                    ${player.bet > 0 ? `<div class="player-bet">${player.bet}</div>` : ''}
+                    ${player.allin ? `<div class="player-bet" style="background: #8e44ad;">全下</div>` : ''}
+                    ${player.folded ? `<div class="player-bet" style="background: #666;">弃牌</div>` : ''}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateDealer(dealerPos, players) {
+            if (dealerPos === undefined || !players) return;
+            const dealerEl = document.getElementById('dealerChip');
+            if (players[dealerPos]) {
+                const pos = SEAT_POSITIONS[players[dealerPos].seat] || SEAT_POSITIONS[0];
+                dealerEl.style.left = pos.left;
+                dealerEl.style.top = pos.top;
+            }
+        }
+
+        function updateWaitingOverlay(state) {
+            const overlay = document.getElementById('waitingOverlay');
+            const countEl = document.getElementById('playerCount');
+            const startBtn = document.getElementById('startGameBtn');
+            
+            const playerCount = state.players ? state.players.length : 0;
+            countEl.textContent = `${playerCount}/9 人`;
+            
+            if (state.game_started) {
+                overlay.style.display = 'none';
+            } else {
+                overlay.style.display = 'flex';
+                if (playerCount >= 2) {
+                    startBtn.style.display = 'block';
+                } else {
+                    startBtn.style.display = 'none';
+                }
+            }
+        }
+
+        function updateButtons(state) {
+            const controls = document.getElementById('actionControls');
+            
+            if (!state.game_started || state.phase === 'waiting' || state.phase === 'showdown') {
+                controls.style.display = 'none';
+                return;
+            }
+            
+            // 找到当前玩家
+            const currentPlayer = state.players ? state.players[state.current_player] : null;
+            const isMyTurn = currentPlayer && currentPlayer.is_me && !currentPlayer.folded && !currentPlayer.allin;
+            
+            if (isMyTurn) {
+                controls.style.display = 'flex';
+                const toCall = state.current_bet - (currentPlayer.bet || 0);
+                const canCheck = toCall === 0;
+                const canCall = toCall > 0 && toCall <= currentPlayer.chips;
+                const canRaise = state.current_bet > 0 || toCall > 0;
+                
+                document.getElementById('btnFold').disabled = false;
+                document.getElementById('btnCheck').disabled = !canCheck;
+                document.getElementById('btnCall').disabled = !canCall;
+                document.getElementById('btnCall').textContent = canCall ? `跟注 (${toCall})` : '跟注';
+                document.getElementById('btnRaise').disabled = !canRaise;
+                document.getElementById('btnAllin').disabled = currentPlayer.chips <= 0;
+                
+                showMessage('轮到你了！');
+            } else {
+                controls.style.display = 'none';
+                if (currentPlayer) {
+                    showMessage(`${currentPlayer.name} 正在行动...`);
+                }
+            }
+        }
+
+        function showMessage(msg) {
+            document.getElementById('gameMessage').textContent = msg;
+        }
+
+        function showResult(data) {
+            const winners = data.winners || [];
+            const winnerNames = currentState.players
+                .filter(p => winners.includes(p.id))
+                .map(p => p.name).join(', ');
+            
+            showMessage(`🏆 ${winnerNames} 获胜！赢得 ${data.pot} 筹码`);
+        }
+
+        // ===== Actions =====
+        function doAction(actionType) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            
+            ws.send(JSON.stringify({
+                action: 'action',
+                action_type: actionType,
+                amount: 0
+            }));
+        }
+
+        function showRaise() {
+            const amount = prompt('输入加注金额:', currentState.big_blind * 2);
+            if (amount && !isNaN(amount)) {
+                if (!ws || ws.readyState !== WebSocket.OPEN) return;
+                ws.send(JSON.stringify({
+                    action: 'action',
+                    action_type: 'raise',
+                    amount: parseInt(amount)
+                }));
+            }
+        }
+
+        // ===== Login Functions =====
+        async function createRoom() {
+            const name = document.getElementById('playerName').value.trim() || '玩家';
+            try {
+                await connect(getWebSocketUrl());
+                ws.send(JSON.stringify({
+                    action: 'join',
+                    name: name
+                }));
+            } catch(e) {
+                alert('连接失败，请重试');
+            }
+        }
+
+        async function joinRoom() {
+            const room = document.getElementById('roomCode').value.trim().toUpperCase();
+            const name = document.getElementById('joinName').value.trim() || '玩家';
+            
+            if (!room) {
+                alert('请输入房间号');
+                return;
+            }
+            
+            try {
+                await connect(getWebSocketUrl());
+                ws.send(JSON.stringify({
+                    action: 'join',
+                    room: room,
+                    name: name
+                }));
+            } catch(e) {
+                alert('连接失败，请检查房间号');
+            }
+        }
+
+        function startGame() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({ action: 'start_game' }));
+        }
+
+        // 获取 WebSocket URL
+        function getWebSocketUrl() {
+            const host = window.location.host;
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            // 本地开发或通过 ngrok
+            return `${protocol}//${host}`;
+        }
+
+        // 自动连接（如果有 URL 参数）
+        const urlParams = new URLSearchParams(window.location.search);
+        const autoRoom = urlParams.get('room');
+        if (autoRoom) {
+            document.getElementById('roomCode').value = autoRoom;
+        }
+    </script>
+</body>
+</html>
